@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manchester City Manager</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;background:#101820;color:#f4f7fa;margin:0;padding:16px}
+header{background:linear-gradient(120deg,#065035,#123047);padding:18px;border-radius:12px}
+button{background:#16764b;color:white;border:0;border-radius:8px;padding:9px 12px;margin:4px;cursor:pointer;font-weight:600}
+.nav button{background:#364655}.nav button.active{background:#16764b}
+.box{border:1px solid #ffffff30;border-radius:12px;padding:12px;margin:10px 0;background:#ffffff08}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:7px;border-bottom:1px solid #ffffff22}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+select{padding:8px;border-radius:8px;margin:6px}
+details{padding:7px;border-bottom:1px solid #ffffff20}
+</style>
+</head>
+<body>
+<header><h1>⚽ Manchester City Manager</h1><div id="status"></div></header>
+<div class="nav" id="nav"></div><main id="content"></main>
+<script>
+const clubs=["Manchester City","Arsenal","Liverpool","Manchester United","Chelsea","Tottenham","Newcastle","Aston Villa","Brighton","Brentford","Everton","Fulham","Crystal Palace","Bournemouth","Nottingham Forest","Sunderland","Leeds United","Coventry City","Hull City","Ipswich Town"];
+const base=[85,85,85,82,84,82,83,83,80,79,78,79,80,80,79,76,77,75,74,75];
+let squad=[["Donnarumma",90,"GK"],["Rulli",82,"GK"],["Bettinelli",70,"GK"],["Dias",88,"DEF"],["Gvardiol",88,"DEF"],["Guéhi",86,"DEF"],["Aït-Nouri",84,"DEF"],["Khusanov",82,"DEF"],["Rico Lewis",80,"DEF"],["Vitor Reis",78,"DEF"],["Braithwaite",72,"DEF"],["Foden",90,"MID"],["Enzo Fernández",87,"MID"],["Cherki",87,"MID"],["Anderson",86,"MID"],["Kovačić",83,"MID"],["Matheus Nunes",83,"MID"],["O'Reilly",82,"MID"],["Bouaddi",80,"MID"],["Floyd Samba",72,"MID"],["Haaland",94,"FWD"],["Semenyo",87,"FWD"],["Doku",86,"FWD"],["Ndiaye",85,"FWD"],["Allan",75,"FWD"],["McAidoo",72,"FWD"]].map(p=>({name:p[0],rating:p[1],pos:p[2]}));
+const market=[["Mbappé",96,"FWD",200],["Bellingham",94,"MID",160],["Vinícius Jr",94,"FWD",180],["Saka",91,"FWD",140],["Rodri",94,"MID",120],["Musiala",92,"MID",150],["Wirtz",91,"MID",130],["Saliba",90,"DEF",100],["Kane",93,"FWD",110],["Yamal",94,"FWD",190],["Pedri",92,"MID",120],["Isak",90,"FWD",130],["Dembélé",90,"FWD",100],["Van Dijk",89,"DEF",60],["Courtois",90,"GK",50],["Raphinha",90,"FWD",100],["Gavi",88,"MID",90],["Hincapié",87,"DEF",70],["Rice",91,"MID",120],["Lautaro",91,"FWD",130]];
+let budget=1000,season=2026,md=0,formation="4-3-3",style="Balanced",page="Home",schedule=[],table=[],results=[];
+function makeSchedule(){let ring=clubs.map((_,i)=>i),rounds=[];for(let r=0;r<19;r++){let games=[];for(let i=0;i<10;i++)games.push(r%2===0?[ring[i],ring[19-i]]:[ring[19-i],ring[i]]);rounds.push(games);let last=ring.pop();ring.splice(1,0,last);}return rounds.concat(rounds.map(r=>r.map(g=>[g[1],g[0]])));}
+function resetTable(){table=clubs.map(t=>({team:t,p:0,w:0,d:0,l:0,gf:0,ga:0}));}
+function poisson(mean){let L=Math.exp(-mean),k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;}
+function strength(t){if(t==="Manchester City")return squad.reduce((s,p)=>s+p.rating,0)/squad.length;return base[clubs.indexOf(t)]||78;}
+function goals(home,away){let diff=strength(home)-strength(away),attack=style==="Attacking"?.25:style==="Defensive"?-.2:0,def=style==="Defensive"?-.2:style==="Attacking"?.15:0;let lh=Math.max(.25,Math.min(3.2,1.45+diff*.045+.22+attack)),la=Math.max(.25,Math.min(3.2,1.20-diff*.035+def));return [poisson(lh),poisson(la)];}
+function play(){if(md>=38)return;results=schedule[md].map(([i,j])=>{let a=clubs[i],b=clubs[j],[x,y]=goals(a,b),A=table.find(t=>t.team===a),B=table.find(t=>t.team===b);A.gf+=x;A.ga+=y;B.gf+=y;B.ga+=x;if(x>y){A.w++;A.p+=3;B.l++;}else if(y>x){B.w++;B.p+=3;A.l++;}else{A.d++;B.d++;A.p++;B.p++;}return `${a} ${x} - ${y} ${b}`;});md++;render();}
+function ranked(){return [...table].sort((a,b)=>b.p-a.p||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);}
+function nextSeason(){if(md<38){alert("Complete all 38 matchdays first!");return;}season++;md=0;results=[];schedule=makeSchedule();resetTable();render();}
+function train(){squad=squad.map(p=>({...p,rating:Math.min(99,p.rating+(Math.random()<.35?1:0))}));render();}
+function render(){document.getElementById("status").textContent=`Season ${season}/${season+1} · Matchday ${md}/38 · Transfer budget £${budget}m`;
+document.getElementById("nav").innerHTML=["Home","Squad","Transfers","Tactics","Training","Fixtures","League","Cups"].map(x=>`<button class="${page===x?'active':''}" onclick="page='${x}';render()">${x}</button>`).join("");
+let c=document.getElementById("content");
+if(page==="Home")c.innerHTML=`<div class="grid"><div class="box">Budget<h2>£${budget}m</h2></div><div class="box">Matchdays<h2>${md}/38</h2></div><div class="box">Squad<h2>${squad.length}</h2></div></div><div class="box"><h3>Next matchday</h3>${md<38?schedule[md].map(g=>clubs[g[0]]+" vs "+clubs[g[1]]).join("<br>"):"Season complete!"}</div><button onclick="play()">Simulate Matchday ${md+1}</button>${md===38?'<button onclick="nextSeason()">Next season</button>':''}<div class="box"><h3>Last results</h3>${results.join("<br>")||"No matches yet."}</div>`;
+else if(page==="League")c.innerHTML=`<div class="box"><h3>Premier League Table</h3><table><tr><th>#</th><th>Team</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>${ranked().map((t,i)=>`<tr><td>${i+1}</td><td>${t.team}</td><td>${t.w+t.d+t.l}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf-t.ga}</td><td>${t.p}</td></tr>`).join("")}</table></div>`;
+else if(page==="Squad")c.innerHTML=`<div class="box"><h3>Squad</h3><table><tr><th>Player</th><th>Pos</th><th>Rating</th></tr>${squad.slice().sort((a,b)=>b.rating-a.rating).map(p=>`<tr><td>${p.name}</td><td>${p.pos}</td><td>${p.rating}</td></tr>`).join("")}</table></div>`;
+else if(page==="Transfers")c.innerHTML=`<div class="box"><h3>Transfer market (£${budget}m)</h3><table><tr><th>Player</th><th>Rating</th><th>Price</th><th></th></tr>${market.map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td><td>£${p[3]}m</td><td><button onclick="buy('${p[0]}')">Buy</button></td></tr>`).join("")}</table></div>`;
+else if(page==="Tactics")c.innerHTML=`<div class="box"><h3>Tactics</h3>Formation <select id="form">${["4-3-3","4-2-3-1","3-4-3","4-4-2","3-5-2"].map(x=>`<option ${formation===x?"selected":""}>${x}</option>`).join("")}</select><br>Style <select id="style">${["Balanced","Attacking","Defensive"].map(x=>`<option ${style===x?"selected":""}>${x}</option>`).join("")}</select><br><button onclick="formation=document.getElementById('form').value;style=document.getElementById('style').value;render()">Save tactics</button></div>`;
+else if(page==="Training")c.innerHTML=`<div class="box"><h3>Training</h3><button onclick="train()">Train squad</button></div>`;
+else if(page==="Fixtures")c.innerHTML=`<div class="box"><h3>Fixtures (38 matchdays)</h3>${schedule.map((r,i)=>`<details ${i===md?"open":""}><summary>Matchday ${i+1}</summary>${r.map(g=>clubs[g[0]]+" vs "+clubs[g[1]]).join("<br>")}</details>`).join("")}</div>`;
+else if(page==="Cups")c.innerHTML=`<div class="box"><h3>Cups</h3>${["FA Cup","Carabao Cup","Champions League"].map(n=>`<p>${n} <button onclick="cup('${n}')">Simulate cup match</button></p>`).join("")}</div>`;
+}
+function buy(n){let p=market.find(x=>x[0]===n);if(squad.some(x=>x.name===n)){alert("Already in squad");return;}if(budget<p[3]){alert("Not enough budget");return;}budget-=p[3];squad.push({name:p[0],rating:p[1],pos:p[2]});render();}
+function cup(n){let opp=["Arsenal","Liverpool","Chelsea","Tottenham","Newcastle","Real Madrid","Barcelona","Bayern Munich"][Math.floor(Math.random()*8)],[x,y]=goals("Manchester City",opp);alert(n+": Manchester City "+x+" - "+y+" "+opp);}
+schedule=makeSchedule();resetTable();render();
+</script>
+</body>
+</html>
